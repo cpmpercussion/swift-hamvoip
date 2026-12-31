@@ -963,7 +963,7 @@ in `RadioCoreTests` that is a plain `final class` rather than an actor; every
 mode's mapping table is asserted case by case; and a live IAX2 session shows
 `radioEvents` is exactly `events.compactMap(\.radioEvent)`, in order.
 
-### RC-17 — a tap left on the bus must not make the next install raise
+### RC-17 — a tap left on the bus must not make the next install raise ✅ DONE 2026-12-31
 
 **Found in Currawong** (`BU-30` there): on iOS 27, pressing PTT terminated the
 app, on a build pinning v0.8.1. The crash log ends in
