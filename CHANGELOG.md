@@ -6,6 +6,20 @@ All notable changes to this project are recorded here. The format follows
 follows [semantic versioning](https://semver.org/spec/v2.0.0.html) — while the
 major version is 0, the API may change in any release.
 
+## [Unreleased]
+
+### Fixed
+
+- **A capture tap left on the bus no longer makes the next `startCapture`
+  terminate the host (RC-17).** `stop()` waits 0.1 s for the engine and then
+  ends the session regardless. If the engine was busy for longer, the tap stayed
+  on the bus with nothing recording it, and the next `startCapture` installed a
+  second one, which AVFAudio refuses with an uncatchable `NSException`. The
+  installer now clears the bus before it installs. Reproduced on an iOS 27.2
+  simulator by holding the engine busy across a `stop()`; believed to be
+  Currawong's crash on pressing PTT (`BU-30`), which is not yet confirmed on a
+  device. No API change.
+
 ## [0.8.1] — 2026-09-23
 
 A patch release with no API change: all four products are source-compatible

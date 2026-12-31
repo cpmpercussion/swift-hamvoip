@@ -1263,7 +1263,8 @@ public final class AudioPipeline: @unchecked Sendable {
     /// One playback frame rather than seconds. Dropping 20 ms of received
     /// audio, or leaving a tap on a bus whose session has already been ended,
     /// both cost less than a PTT release that takes two seconds to return —
-    /// and this is the deadline that runs on the app's main thread.
+    /// and this is the deadline that runs on the app's main thread. A tap left
+    /// that way is removed by the next install (RC-17).
     private static let responsiveEngineLockTimeout: TimeInterval = 0.1
 
     /// Guarded by ``lock``. Tracks whether a tap is installed, so `stop()` is
