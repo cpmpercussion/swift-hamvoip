@@ -59,9 +59,12 @@ final class CaptureTapInstallerTests: XCTestCase {
         /// which is the fix.
         private(set) var installBodies: [(AVAudioPCMBuffer) -> Void] = []
 
-        init(_ formats: [AVAudioFormat]) {
+        /// - Parameter leftoverTap: starts with a tap already on the bus, as a
+        ///   `stop()` that could not reach the engine leaves it (RC-17).
+        init(_ formats: [AVAudioFormat], leftoverTap: Bool = false) {
             precondition(!formats.isEmpty)
             self.formats = formats
+            self.tapInstalled = leftoverTap
         }
 
         /// The last answer ``currentInputFormat`` gave, which is what the
@@ -145,7 +148,7 @@ final class CaptureTapInstallerTests: XCTestCase {
         let chain = try install(host)
 
         XCTAssertEqual(host.installs, 1)
-        XCTAssertEqual(host.removals, 0, "nothing went wrong, so nothing came back down")
+        XCTAssertEqual(host.removals, 1, "the bus is cleared once, before the install (RC-17)")
         XCTAssertTrue(host.tapInstalled)
         XCTAssertEqual(chain.sourceSampleRate, 48_000)
     }
@@ -160,6 +163,31 @@ final class CaptureTapInstallerTests: XCTestCase {
             "one read to build the chain, one after the install to check it against what the "
                 + "node actually gave the tap — the second read is the whole of RC-15's fix"
         )
+    }
+
+    // MARK: RC-17 — a tap left behind
+
+    /// `AudioPipeline.stop()` gives up on a busy engine after 0.1 s, so the bus
+    /// can still hold a tap that no session owns. A second one raises. The fake
+    /// fails the test if a tap is installed over another.
+    func testATapLeftBehindIsRemovedBeforeAnotherIsInstalled() throws {
+        let host = FakeTapHost([try format(rate: 48_000)], leftoverTap: true)
+
+        _ = try install(host)
+
+        XCTAssertEqual(host.installs, 1)
+        XCTAssertEqual(host.removals, 1, "the leftover came off before the new tap went on")
+        XCTAssertTrue(host.tapInstalled)
+    }
+
+    /// A failed install leaves no tap at all, the leftover included.
+    func testATapLeftBehindDoesNotSurviveAFailedInstall() throws {
+        let host = FakeTapHost([try format(rate: 0)], leftoverTap: true)
+
+        XCTAssertThrowsError(try install(host))
+
+        XCTAssertEqual(host.installs, 0)
+        XCTAssertFalse(host.tapInstalled)
     }
 
     // MARK: The race
@@ -179,7 +207,9 @@ final class CaptureTapInstallerTests: XCTestCase {
 
         XCTAssertEqual(chain.sourceSampleRate, 16_000, "the chain is the device's, not the snapshot's")
         XCTAssertEqual(host.installs, 2)
-        XCTAssertEqual(host.removals, 1, "the mismatched tap came down before its replacement went up")
+        XCTAssertEqual(
+            host.removals, 2,
+            "the bus was cleared, then the mismatched tap came down before its replacement went up")
         XCTAssertTrue(host.tapInstalled)
     }
 
@@ -215,7 +245,7 @@ final class CaptureTapInstallerTests: XCTestCase {
             XCTAssertEqual(error as? AudioPipelineError, .inputFormatUnstable)
         }
         XCTAssertEqual(host.installs, 4, "bounded: a flapping device must not spin the connect path")
-        XCTAssertEqual(host.removals, 4)
+        XCTAssertEqual(host.removals, 5, "the bus cleared once, then each of the four attempts undone")
         XCTAssertFalse(
             host.tapInstalled,
             "a tap whose chain is known to be wrong must never be what is left running"

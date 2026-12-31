@@ -963,6 +963,43 @@ in `RadioCoreTests` that is a plain `final class` rather than an actor; every
 mode's mapping table is asserted case by case; and a live IAX2 session shows
 `radioEvents` is exactly `events.compactMap(\.radioEvent)`, in order.
 
+### RC-17 — a tap left on the bus must not make the next install raise
+
+**Found in Currawong** (`BU-30` there): on iOS 27, pressing PTT terminated the
+app, on a build pinning v0.8.1. The crash log ends in
+`AUGraphNodeBaseV3::CreateRecordingTap` and omits the reason, but a register
+holds 831, and on an iOS 27.2 simulator a second tap on one bus logs
+`[AVAEGraphNode.mm:831:CreateRecordingTap: (nullptr == Tap())]`.
+
+**The defect.** `stop()` retires the session's state, then waits
+`responsiveEngineLockTimeout` (0.1 s) for `engineLock`. That deadline is RC-16's
+and is right: a PTT release must not wait on a busy engine. But when it expires
+the tap stays on the bus while `isCapturing` is already `false`, so the next
+`startCapture` sees nothing to remove and installs a second tap, which raises.
+
+**What was decided.** `CaptureTapInstaller` clears the bus before its first
+attempt, whatever the caller's bookkeeping says. Removing a tap that is not
+there is harmless. Remembering the leftover in `AudioPipeline` instead was not
+done: it is one more piece of state that can be wrong, guarding a call that
+costs nothing.
+
+**What was measured.** Currawong's `BU30TapProbeTests` holds the engine busy
+across a release on an iOS 27.2 simulator, then captures again. v0.8.1
+terminates at line 831; with the bus cleared it captures normally.
+
+**What is not settled.** What keeps the engine busy for over 0.1 s on a device
+is unknown, and an ordinary connect and press does not reproduce the crash in
+the simulator. Confirming this needs a PTT press on the affected devices with a
+build carrying it.
+
+**Not in this task:** iOS 27 deprecates the non-throwing `installTap` in favour
+of `installAudioTap(onBus:bufferSize:format:tapProvider:) throws`, which reports
+this same refusal as a Swift error. Adopting it would make other refusals
+catchable too, but it needs the Xcode 27 SDK, which CI here does not have.
+
+**Done when:** a tap already on the bus is removed before another is installed,
+pinned in `CaptureTapInstallerTests`.
+
 ### RC-16 — an `NSException` from `installTap` must not orphan the pipeline's lock ✅ DONE 2026-08-29
 
 **Found in Currawong** (`BU-25` there, issue #60 here), during the on-air

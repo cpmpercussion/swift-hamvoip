@@ -179,6 +179,13 @@ final class EngineInputTapHost: CaptureTapHost {
 /// What makes the raise survivable rather than fatal is ``AudioPipeline``
 /// holding no lock across the install.
 ///
+/// ### The bus is cleared first (RC-17)
+///
+/// One bus holds one tap, and installing a second raises. The installer removes
+/// whatever is there before its first attempt rather than trusting the caller's
+/// record of it, which can be wrong: `AudioPipeline.stop()` waits only briefly
+/// for a busy engine and may leave the ended session's tap in place.
+///
 /// ### What is still true after this returns
 ///
 /// The format can change again immediately, and nothing here can prevent that.
@@ -207,6 +214,14 @@ enum CaptureTapInstaller {
         makeChain: (AVAudioFormat) -> CaptureChain?,
         attempts: Int = maxAttempts
     ) throws -> CaptureChain {
+        // RC-17: clear the bus before anything else. A second tap on one bus
+        // raises, and ``AudioPipeline/stop()`` can end a session without
+        // reaching the engine, which leaves its tap behind with nothing
+        // recording that it is there. The caller's bookkeeping therefore cannot
+        // say whether the bus is free; removing a tap that is not there is
+        // harmless, so nobody has to ask.
+        host.removeTap()
+
         for _ in 0..<max(1, attempts) {
             // The format the tap would be installed in, and the one read the
             // chain is built from.
