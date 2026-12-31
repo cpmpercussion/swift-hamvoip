@@ -43,7 +43,7 @@ final class AudioPipelineLockTests: XCTestCase {
         /// Run from inside `installTap`, on the installing thread.
         var duringInstall: (() -> Void)?
         private(set) var installs = 0
-        private(set) var removals = 0
+        private(set) var tapInstalled = false
 
         init(rate: Double = 48_000) {
             self.rate = rate
@@ -61,10 +61,11 @@ final class AudioPipelineLockTests: XCTestCase {
 
         func installTap(bufferSize: AVAudioFrameCount, body: @escaping (AVAudioPCMBuffer) -> Void) {
             installs += 1
+            tapInstalled = true
             duringInstall?()
         }
 
-        func removeTap() { removals += 1 }
+        func removeTap() { tapInstalled = false }
         func reloadInputFormat() {}
     }
 
@@ -226,8 +227,9 @@ final class AudioPipelineLockTests: XCTestCase {
             caught as? AudioPipelineError, .captureInstallSuperseded,
             "the caller asked for capture and did not get it, so it is told so"
         )
-        XCTAssertGreaterThanOrEqual(
-            host.removals, 1, "the tap installed for the abandoned session came back off the bus")
+        XCTAssertEqual(host.installs, 1, "the install must actually have been reached")
+        XCTAssertFalse(
+            host.tapInstalled, "the tap installed for the abandoned session came back off the bus")
         XCTAssertEqual(pipeline.captureChainRebuildCount, 0)
     }
 
