@@ -98,7 +98,7 @@ remembered; if it disagrees with the repository, the repository is right.
   (checked 2026-08-20, at the v0.5.3 tag). One of those is skipped unless
   `HAMVOIP_TEST_STATION_LIST` names a directory-list download — the EL-11
   conformance test, which cannot ship its data. CI runs the SPDX check on
-  Ubuntu and build + test on macOS 14.
+  Ubuntu and build + test on macOS 15.
 - **`EchoLinkKit` is complete, and Phase 6 is done.** Proxy framing, proxy
   login, directory login, RTP, the synthesised playout clock, GSM 06.10,
   `EchoLinkClient` and the station list are all in and tested. **Milestone M3
