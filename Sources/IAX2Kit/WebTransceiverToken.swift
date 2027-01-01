@@ -124,17 +124,10 @@ public enum WebTransceiverTokenError: Error, Equatable, CustomStringConvertible 
 
 /// Where a Web Transceiver token comes from.
 ///
-/// A protocol for two reasons. The first is the usual one (AU-5): the real
-/// implementation makes an HTTPS request and no unit test may touch the
-/// network. The second is specific — the endpoint behind it is named
-/// `auth-wt-legacy`, and AllStarLink's ASL3-Manual issue #229 sits under a
-/// project called "WebTransceiver Login API Replacement" (OQ-10, caveat 2). As
-/// of 2026-08-18 an AllStarLink administrator says that replacement "isn't ready
-/// even for beta testing yet", with no timeline and no description — so this
-/// endpoint is what there is to build against. The seam is not an attempt to
-/// anticipate the successor's shape, which is unknowable; it just means the
-/// successor can arrive as a second conformance rather than a rewrite of
-/// everything that wanted a token.
+/// A protocol so that no unit test touches the network (AU-5).
+///
+/// AllStarLink retires this login on 2027-06-03. ``AppAuthTokenSource`` is its
+/// replacement, and a separate protocol because its tokens admit one call each.
 public protocol WebTransceiverTokenSource: Sendable {
     /// Exchanges portal credentials for a token.
     ///

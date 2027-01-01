@@ -220,12 +220,10 @@ export IAX2_SECRET="$(cat path/to/secret)"   # never --secret: argv is visible i
 swift run hamvoip-cli iax2 --host node.example.org --node 55553 \
     --username vk1abc --callsign VK1ABC
 
-# AllStarLink Web Transceiver: no node credentials, only an allstarlink.org
-# portal account. The token is the identity; the secret is the static string
-# every ASL3 node ships. docs/CLI.md §11 explains each parameter.
-TOKEN=$(curl -s -X POST https://allstarlink.org/api/v2/auth-wt-legacy \
-    -H 'Content-Type: application/json' \
-    -d '{"username":"VK1ABC","password":"portal-password"}' | jq -r .token)
+# AllStarLink with no node credentials, only an allstarlink.org portal account.
+# The token is the identity, and admits one call; the secret is the static
+# string every ASL3 node ships. docs/CLI.md §11 explains each parameter.
+TOKEN="$(swift run hamvoip-cli app-token --callsign VK1ABC)"
 swift run hamvoip-cli iax2 --host node.example.org --node s \
     --username allstar-public --secret allstar \
     --calling-name "$TOKEN" --calling-number 61624

@@ -1688,6 +1688,28 @@ The convenience landed as its own subcommand rather than a flag on `iax2`:
 seam; it needs a release carrying this to do so, since Currawong depends by
 version.
 
+### IAX-14 — App Authentication, Web Transceiver's replacement ⏳ OPEN
+**Depends on:** IAX-12 ✅. **Raised by:** the maintainer, 2027-01-01.
+
+AllStarLink's standard ASL002 replaces the Web Transceiver login that IAX-13
+fetches. **Apps on the older login stop working on 2027-06-03.** The call is
+unchanged except for CALLING NAME, which becomes `TOKEN/CALLSIGN`; the token is
+fetched from a new endpoint, and admits one call.
+
+Its own protocol, `AppAuthTokenSource`, and not the second conformance to
+`WebTransceiverTokenSource` that IAX-13 expected: that seam returns a token to
+store and has nowhere to put a client ID.
+
+**Built:** `IAX2Kit/AppAuthToken.swift` and `hamvoip-cli app-token`, with tests
+against canned bodies.
+
+**Still to do, by someone with a portal account:** follow `docs/CLI.md` §11
+against a node that has been updated for ASL002 and, if one can be found, a node
+that has not. Nothing here has yet been tried against the live service.
+
+**Then:** remove the Web Transceiver fetch and `wt-token` once the app no longer
+uses them.
+
 ## Phase 3 — CLI harness
 
 ### CLI-1 — `hamvoip-cli` (macOS) ✅ DONE (build/run/CI; live-node sign-off tracked separately via OQ-5)
