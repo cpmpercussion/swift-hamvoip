@@ -276,6 +276,18 @@ because it changes `Package.swift`, which no parallel task may touch):
 
 **RC-8 is therefore complete**; later tasks just add fixture files.
 
+### BOOT-2 — CI covers what a cloud session cannot build ⏳ OPEN
+**Depends on:** nothing. **Blocks:** nothing.
+
+Most work now happens in cloud sessions on Linux, where this package does not
+build, so CI is the only compiler. It had built for macOS alone.
+
+- A job on Xcode 27 runs the tests and builds all four libraries for iOS.
+- The manifest is checked for `unsafeFlags`, the fault in EL-16.
+- `CLAUDE.md` says how to work from a cloud session and how to release.
+
+**Done when:** the jobs are green on `main`.
+
 ## Phase 1 — RadioCore
 
 ### RC-1 — `DatagramTransport` abstraction + mock ✅ DONE

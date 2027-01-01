@@ -25,6 +25,14 @@ jobs:
             fi
           done < <(find Sources Tests -name '*.swift')
           exit $missing
+      # SwiftPM refuses these in a dependency resolved by version (EL-16), and no
+      # build in this repository can show it, because here they are allowed.
+      - name: Check the manifest has no unsafe flags
+        run: |
+          if grep -nE '^[^/]*unsafeFlags' Package.swift; then
+            echo "::error file=Package.swift::unsafeFlags breaks every app that depends on a release"
+            exit 1
+          fi
 
   build:
     name: Build and test
@@ -33,3 +41,25 @@ jobs:
       - uses: actions/checkout@v4
       - run: swift build
       - run: swift test
+
+  # `swift build` above is a macOS build, so the iOS-only code (the whole audio
+  # session) is compiled only here. Without this, a mistake in it surfaces in the
+  # app, after a release.
+  ios:
+    name: Xcode 27 and iOS
+    runs-on: xcode-27
+    timeout-minutes: 30
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
+    steps:
+      - uses: actions/checkout@v4
+      - run: swift test
+      - name: Build each library for iOS
+        run: |
+          for product in RadioCore IAX2Kit M17Kit EchoLinkKit; do
+            xcodebuild build \
+              -scheme "$product" \
+              -destination 'generic/platform=iOS' \
+              -derivedDataPath .build/ios \
+              CODE_SIGNING_ALLOWED=NO
+          done
