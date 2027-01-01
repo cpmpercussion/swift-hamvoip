@@ -8,6 +8,16 @@ major version is 0, the API may change in any release.
 
 ## [Unreleased]
 
+## [0.8.3] — 2027-01-02
+
+A patch release that only adds API: all four products are source-compatible with
+`v0.8.2`. It was cut for Currawong, which needs the new login before AllStarLink
+stops accepting the old one on 2027-06-03.
+
+Tried against the live service on 2027-01-02, receive-only, with a node whose
+ASL3 packages had been updated. Transmitting over this login, and a node that has
+not been updated for ASL002, are both untried.
+
 ### Added
 
 - **AllStarLink App Authentication (IAX-14).** `AllStarLinkAppAuth` requests the
@@ -1155,7 +1165,8 @@ DMR, System Fusion (YSF), D-STAR, P25 and NXDN. All require AMBE or AMBE+2,
 which is patent-encumbered (NG-1). No MMDVM or USB modem support (NG-2), no MFi
 (NG-3), and no RF layer (NG-4).
 
-[Unreleased]: https://github.com/cpmpercussion/swift-hamvoip/compare/v0.8.2...HEAD
+[Unreleased]: https://github.com/cpmpercussion/swift-hamvoip/compare/v0.8.3...HEAD
+[0.8.3]: https://github.com/cpmpercussion/swift-hamvoip/compare/v0.8.2...v0.8.3
 [0.8.2]: https://github.com/cpmpercussion/swift-hamvoip/compare/v0.8.1...v0.8.2
 [0.8.1]: https://github.com/cpmpercussion/swift-hamvoip/compare/v0.8.0...v0.8.1
 [0.8.0]: https://github.com/cpmpercussion/swift-hamvoip/compare/v0.7.0...v0.8.0
