@@ -1703,13 +1703,14 @@ store and has nowhere to put a client ID.
 **Built:** `IAX2Kit/AppAuthToken.swift` and `hamvoip-cli app-token`, with tests
 against canned bodies.
 
-**Tried live by the maintainer, 2027-01-02**, receive-only, against a node whose
-ASL3 packages had been updated (the results are on PR #68). Calls with fresh
-tokens held until hung up, 40 s and 32 s. A reused token and a made-up one were
-each answered and then hung up by the node (cause 16) about 1.5 s later.
+**Tried live by the maintainer, 2027-01-02**, receive-only, against a node
+confirmed to check App Authentication tokens (the results are on PR #68). In two
+runs a fresh token held for the full 8 s and the same token was refused when used
+again. The older Web Transceiver login still worked there too. Earlier calls, to
+the same node before its update was confirmed, held for 40 s and 32 s.
 
-**Not shown by that:** transmitting over this login, and a node that has not been
-updated for ASL002.
+**Not shown by that:** transmitting over this login, and a node known not to have
+been updated for ASL002.
 
 **Still to do:** remove the Web Transceiver fetch and `wt-token` once the app no longer
 uses them.
