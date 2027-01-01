@@ -99,7 +99,8 @@ final class AppAuthTokenTests: XCTestCase {
         assertMalformed(#"{"auth-token":"\#(hex)"}"#)
         assertMalformed(#"{"status":true,"auth-token":null}"#)
         assertMalformed(#"{"status":true,"auth-token":""}"#)
-        assertMalformed(#"{"status":true,"auth-token":"\#(hex)/VK1XYZ"}"#)
+        assertMalformed(#"{"status":true,"auth-token":"abc/VK1XYZ"}"#)
+        assertMalformed(#"{"status":true,"auth-token":"\#(hex)0"}"#)
     }
 
     // MARK: What is refused before anything is sent
@@ -108,9 +109,13 @@ final class AppAuthTokenTests: XCTestCase {
         nonisolated(unsafe) static var wasUsed = false
         override class func canInit(with request: URLRequest) -> Bool {
             wasUsed = true
-            return false
+            return true  // and fail it here: declining would reach the network
         }
         override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
+        override func startLoading() {
+            client?.urlProtocol(self, didFailWithError: URLError(.notConnectedToInternet))
+        }
+        override func stopLoading() {}
     }
 
     func testNothingIsSentToAnInsecureEndpointOrForABadCallsign() async throws {

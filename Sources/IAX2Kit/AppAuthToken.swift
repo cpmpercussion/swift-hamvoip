@@ -219,8 +219,9 @@ public struct AllStarLinkAppAuth: AppAuthTokenSource {
         guard body.status else { throw AppAuthError.refused }
 
         // The node splits CALLING NAME at the first `/`, so a token holding one
-        // could never be accepted. Its length is left to AllStarLink.
-        guard let token = body.authToken, !token.isEmpty,
+        // could never be accepted. 64 characters is ASL002's limit on any string,
+        // and keeps CALLING NAME within its own 255 bytes.
+        guard let token = body.authToken, (1...64).contains(token.utf8.count),
             !token.contains(where: { $0 == "/" || $0.isWhitespace })
         else {
             throw AppAuthError.malformedResponse("status true with no usable token")
