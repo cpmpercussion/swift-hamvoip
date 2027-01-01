@@ -1688,7 +1688,7 @@ The convenience landed as its own subcommand rather than a flag on `iax2`:
 seam; it needs a release carrying this to do so, since Currawong depends by
 version.
 
-### IAX-14 — App Authentication, Web Transceiver's replacement ⏳ OPEN
+### IAX-14 — App Authentication, Web Transceiver's replacement ✅ DONE (removing the old login is still to do)
 **Depends on:** IAX-12 ✅. **Raised by:** the maintainer, 2027-01-01.
 
 AllStarLink's standard ASL002 replaces the Web Transceiver login that IAX-13
@@ -1703,11 +1703,15 @@ store and has nowhere to put a client ID.
 **Built:** `IAX2Kit/AppAuthToken.swift` and `hamvoip-cli app-token`, with tests
 against canned bodies.
 
-**Still to do, by someone with a portal account:** follow `docs/CLI.md` §11
-against a node that has been updated for ASL002 and, if one can be found, a node
-that has not. Nothing here has yet been tried against the live service.
+**Tried live by the maintainer, 2027-01-02**, receive-only, against a node whose
+ASL3 packages had been updated (the results are on PR #68). Calls with fresh
+tokens held until hung up, 40 s and 32 s. A reused token and a made-up one were
+each answered and then hung up by the node (cause 16) about 1.5 s later.
 
-**Then:** remove the Web Transceiver fetch and `wt-token` once the app no longer
+**Not shown by that:** transmitting over this login, and a node that has not been
+updated for ASL002.
+
+**Still to do:** remove the Web Transceiver fetch and `wt-token` once the app no longer
 uses them.
 
 ## Phase 3 — CLI harness
