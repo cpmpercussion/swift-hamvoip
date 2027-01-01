@@ -6,6 +6,18 @@ All notable changes to this project are recorded here. The format follows
 follows [semantic versioning](https://semver.org/spec/v2.0.0.html) — while the
 major version is 0, the API may change in any release.
 
+## [Unreleased]
+
+### Added
+
+- **AllStarLink App Authentication (IAX-14).** `AllStarLinkAppAuth` requests the
+  one-use tokens that replace Web Transceiver's login under AllStarLink's
+  standard ASL002, and `AppAuthToken.callingName(callsign:)` is what a call
+  presents. AllStarLink stops accepting the older login on 2027-06-03.
+  `AllStarLinkPortalTokenFetcher` is unchanged until then.
+- **`hamvoip-cli app-token`** fetches one and prints it ready for
+  `iax2 --calling-name`.
+
 ## [0.8.2] — 2026-12-31
 
 A patch release with no API change: all four products are source-compatible

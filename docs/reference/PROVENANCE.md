@@ -413,3 +413,19 @@ one day", and that an official answer would supersede it. This is that answer.
 Caveat 2 stands and is now stated by AllStarLink rather than inferred from a
 project name: the replacement login API exists but "isn't ready even for beta
 testing yet", so the `WebTransceiverTokenSource` seam stays.
+
+## 2027-01-01 — AllStarLink App Authentication, standard ASL002 (IAX-14)
+
+**What was consulted.** AllStarLink's published standard
+[ASL002](https://github.com/AllStarLink/Standards/blob/main/ASL002-App_Authentication.md),
+its [manual page on the change](https://allstarlink.github.io/adv-topics/appauth/)
+and its forum announcements (threads 25025, 25051, 25161 and 25162).
+
+**Why this is a permitted source.** It is a published specification from the
+operator of the service, and describes what a client sends and what comes back:
+the same class of knowledge as the entry above. The example node dialplan printed
+inside ASL002 is part of that document, and was used only for which field carries
+the token.
+
+**What was not consulted.** AllStarLink's example client script, and every
+third-party client.

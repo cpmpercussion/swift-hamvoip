@@ -178,7 +178,8 @@ do not have to be typed or exported every time:
 ```
 ~/.config/swift-hamvoip/CALLSIGN                     every command
 ~/.config/swift-hamvoip/IAX2_SECRET                  iax2      node secret
-~/.config/swift-hamvoip/ALLSTARLINK_PORTAL_PASSWORD  wt-token  portal password
+~/.config/swift-hamvoip/ALLSTARLINK_PORTAL_PASSWORD  app-token portal password
+~/.config/swift-hamvoip/ALLSTARLINK_CLIENT_ID        app-token made on first use
 ~/.config/swift-hamvoip/ECHOLINK_PASSWORD            echolink  account password
 ~/.config/swift-hamvoip/ECHOLINK_PROXY               echolink  proxy host
 ~/.config/swift-hamvoip/ECHOLINK_PROXY_PORT          echolink  proxy port
@@ -1213,6 +1214,91 @@ presenting it.
 
 ```sh
 export ALLSTARLINK_PORTAL_PASSWORD='…'     # or omit it and type it at the prompt
+TOKEN="$(hamvoip-cli app-token --callsign "$CALLSIGN")"
+```
+
+Only `TOKEN/CALLSIGN` reaches stdout, ready for step 11.2; everything else goes
+to stderr. The password is your **allstarlink.org portal** password, not a node
+secret and not the static `allstar` secret the call itself presents.
+
+**A token admits one call.** The node's check uses it up whether or not the call
+succeeds, so run `app-token` again before every attempt. An unused one expires
+after a day.
+
+This is App Authentication, AllStarLink's standard
+[ASL002](https://github.com/AllStarLink/Standards/blob/main/ASL002-App_Authentication.md)
+(IAX-14). The request underneath is a `POST` to
+`https://api.allstarlink.org/v1/appauth/request`:
+
+| | |
+|---|---|
+| Request | JSON: `username` (the account callsign, letters and digits only), `password`, `client-id` |
+| `client-id` | A random UUID made once for each installation. `app-token` keeps its own in `~/.config/swift-hamvoip/ALLSTARLINK_CLIENT_ID`. It is for rate limiting and proves nothing about you. |
+| Success | HTTP 200, `{"status":true,"auth-token":"…"}` |
+| Refusal | Also HTTP 200, `{"status":false,"auth-token":null}`, with no reason given |
+| Other codes | 400 for a body it cannot read, 429 for too many requests |
+
+Nodes that have not been updated for ASL002 should accept these tokens until
+2027-12-06.
+
+### 11.2 Place the call
+
+```sh
+hamvoip-cli iax2 \
+    --host "$(dig +short "$NODE.nodes.allstarlink.org")" --port 4569 \
+    --node s \
+    --username allstar-public \
+    --calling-name "$TOKEN" \
+    --calling-number "$NODE" \
+    --callsign "$CALLSIGN"
+# IAX2_SECRET=allstar
+```
+
+Four of those are not what you would guess, and each was established by
+observation against a live node:
+
+| What | Value | Why |
+|---|---|---|
+| `--node` | `s` | WT never dials the node number. It calls the Asterisk start extension and the node answers, like a phone call in. Dialling the node number gives *No such context/extension*. |
+| `--username` | `allstar-public` | A shared account, not your callsign. A callsign here draws a bare REJECT with no CAUSE and no challenge. |
+| secret | `allstar` | Static, and the same on every ASL3 node — it ships in `iax.conf`. It is not your token and not your portal password. |
+| `--calling-name` | **`TOKEN/CALLSIGN`**, as `app-token` prints it | The node asks allstarlink.org whether the token belongs to that callsign. This is the identity proof. |
+| `--calling-number` | the **node number** | Becomes `NODENUM` on the node and selects which node you attach to. |
+
+`--calling-name` exists precisely for this: `--callsign` is upper-cased and
+character-checked, which is right for a callsign and would corrupt a
+lowercase-hex token.
+
+The node answers after roughly ten seconds — it plays "connected to node" and
+speaks the node number before attaching you. That delay is normal and is not a
+stall.
+
+### 11.3 Checking it worked
+
+A WT client appears in the target node's link list **by callsign**, so the
+connection is verifiable from outside without access to the node:
+
+```sh
+curl -s "https://stats.allstarlink.org/api/stats/$NODE" \
+    | jq -r '.stats.data.nodes' | tr ',' '\n' | grep "$CALLSIGN"
+```
+
+```
+TVK1CPM
+```
+
+That is the check to trust. A client-side "CONNECTED" is **not** sufficient: the
+node answers on its failure path too, before hanging up, so an unauthorised call
+still reports as connected for a second or so. If a call drops after about a
+second, the authority check failed; if it holds, you are attached.
+
+### 11.4 The older Web Transceiver token
+
+AllStarLink stops accepting this login on **2027-06-03**. It is kept until then
+for comparison; §11.1 replaces it.
+
+```sh
+export ALLSTARLINK_PORTAL_PASSWORD='…'     # or omit it and type it at the prompt
 TOKEN="$(hamvoip-cli wt-token --callsign "$CALLSIGN")"
 ```
 
@@ -1272,65 +1358,6 @@ ASL3-Manual #229, and OQ-10 caveat 2 — can arrive as a second conformance.
 password is sent.
 
 </details>
-
-⚠️ The endpoint is named `legacy`, and AllStarLink's ASL3-Manual issue #229 sits
-under a project called "WebTransceiver Login API Replacement". As of 2026-08-18
-an AllStarLink administrator states the replacement "isn't ready even for beta
-testing yet" (thread 24925) — no timeline, and no description of what it will
-be. So this is the route, and what is documented above is what to build against.
-The token fetch sits behind its own seam anyway, which is all the preparation a
-replacement of unknown shape can usefully be given.
-
-### 11.2 Place the call
-
-```sh
-hamvoip-cli iax2 \
-    --host "$(dig +short "$NODE.nodes.allstarlink.org")" --port 4569 \
-    --node s \
-    --username allstar-public \
-    --calling-name "$TOKEN" \
-    --calling-number "$NODE" \
-    --callsign "$CALLSIGN"
-# IAX2_SECRET=allstar
-```
-
-Four of those are not what you would guess, and each was established by
-observation against a live node:
-
-| What | Value | Why |
-|---|---|---|
-| `--node` | `s` | WT never dials the node number. It calls the Asterisk start extension and the node answers, like a phone call in. Dialling the node number gives *No such context/extension*. |
-| `--username` | `allstar-public` | A shared account, not your callsign. A callsign here draws a bare REJECT with no CAUSE and no challenge. |
-| secret | `allstar` | Static, and the same on every ASL3 node — it ships in `iax.conf`. It is not your token and not your portal password. |
-| `--calling-name` | the **token** | The node passes CALLING NAME to allstarlink.org, which resolves it to your callsign. This is the identity proof. |
-| `--calling-number` | the **node number** | Becomes `NODENUM` on the node and selects which node you attach to. |
-
-`--calling-name` exists precisely for this: `--callsign` is upper-cased and
-character-checked, which is right for a callsign and would corrupt a
-lowercase-hex token.
-
-The node answers after roughly ten seconds — it plays "connected to node" and
-speaks the node number before attaching you. That delay is normal and is not a
-stall.
-
-### 11.3 Checking it worked
-
-A WT client appears in the target node's link list **by callsign**, so the
-connection is verifiable from outside without access to the node:
-
-```sh
-curl -s "https://stats.allstarlink.org/api/stats/$NODE" \
-    | jq -r '.stats.data.nodes' | tr ',' '\n' | grep "$CALLSIGN"
-```
-
-```
-TVK1CPM
-```
-
-That is the check to trust. A client-side "CONNECTED" is **not** sufficient: the
-node answers on its failure path too, before hanging up, so an unauthorised call
-still reports as connected for a second or so. If a call drops after about a
-second, the authority check failed; if it holds, you are attached.
 
 ## 12. `experiment capture-swap` — pulling the microphone out mid-over (RC-14)
 
