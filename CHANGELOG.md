@@ -14,9 +14,9 @@ A patch release that only adds API: all four products are source-compatible with
 `v0.8.2`. It was cut for Currawong, which needs the new login before AllStarLink
 stops accepting the old one on 2027-06-03.
 
-Tried against the live service on 2027-01-02, receive-only, with a node whose
-ASL3 packages had been updated. Transmitting over this login, and a node that has
-not been updated for ASL002, are both untried.
+Tried against the live service on 2027-01-02, receive-only, with a node
+confirmed to be updated for ASL002. Transmitting over this login, and a node known
+not to have been updated, are both untried.
 
 ### Added
 
